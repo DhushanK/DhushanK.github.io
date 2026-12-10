@@ -202,16 +202,36 @@ function startScope(recording) {
     if (!monitor) return;
     const bounds = monitor.getBoundingClientRect();
     const mark = button.getBoundingClientRect();
-    tip.style.left = `${mark.right - bounds.left + 10}px`;
-    tip.style.top = `${mark.top - bounds.top + mark.height / 2}px`;
-    tip.style.transform = "translateY(-50%)";
+    const narrow = bounds.width < 520;
+    tip.style.right = "";
+    tip.style.width = "";
+    if (narrow) {
+      tip.style.left = "0.6rem";
+      tip.style.right = "0.6rem";
+      tip.style.width = "auto";
+      tip.style.top = `${Math.min(
+        bounds.height - 8,
+        mark.bottom - bounds.top + 8
+      )}px`;
+      tip.style.transform = "none";
+    } else {
+      tip.style.left = `${mark.right - bounds.left + 10}px`;
+      tip.style.top = `${mark.top - bounds.top + mark.height / 2}px`;
+      tip.style.transform = "translateY(-50%)";
+    }
     const placed = tip.getBoundingClientRect();
     if (placed.bottom > bounds.bottom - 8) {
-      tip.style.top = `${bounds.height - tip.offsetHeight - 8}px`;
+      tip.style.top = `${Math.max(8, bounds.height - tip.offsetHeight - 8)}px`;
       tip.style.transform = "none";
     } else if (placed.top < bounds.top + 8) {
       tip.style.top = "8px";
       tip.style.transform = "none";
+    }
+    if (!narrow && placed.right > bounds.right - 8) {
+      tip.style.left = `${Math.max(
+        8,
+        mark.left - bounds.left - tip.offsetWidth - 10
+      )}px`;
     }
   }
 
@@ -353,6 +373,10 @@ function startScope(recording) {
       bandsEl.setAttribute("aria-hidden", spectrogram ? "false" : "true");
     }
     if (bandsCaption) bandsCaption.hidden = !spectrogram;
+    requestAnimationFrame(() => {
+      resize();
+      if (pinned) placeTip(pinned);
+    });
   }
 
   function updateBands() {
@@ -614,6 +638,11 @@ function startScope(recording) {
 
   resize();
   window.addEventListener("resize", resize);
+  if (typeof ResizeObserver !== "undefined") {
+    const plot = canvas.parentElement || canvas;
+    const ro = new ResizeObserver(() => resize());
+    ro.observe(plot);
+  }
   canvas.addEventListener("pointermove", (event) => {
     const rect = canvas.getBoundingClientRect();
     pointer = {
@@ -669,6 +698,6 @@ if (!reduce && role) {
       role.textContent = roles[index];
       role.classList.remove("is-out");
     }, 420);
-  }, 3400);
+  }, 2400);
 }
 
