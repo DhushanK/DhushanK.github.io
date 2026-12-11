@@ -697,7 +697,7 @@ if (!reduce && role) {
       index = (index + 1) % roles.length;
       role.textContent = roles[index];
       role.classList.remove("is-out");
-    }, 420);
+    }, 700);
   }, 2400);
 }
 
